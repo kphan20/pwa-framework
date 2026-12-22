@@ -6,6 +6,10 @@ Serve a static app with this repository checked out at framework/. The app owns 
 
 From the standalone framework checkout, use Node 20 and Git to run `node kit.mjs create ../my-notes`. This creates a new local Git repository with a submodule pinned to this checkout's committed HEAD. The starter uses a local path as its Git source. Replace that URL before sharing. Customize the Notes example and placeholder icons. Run `node kit.cjs` to test creation in a temporary folder.
 
+## Local dates
+
+Use `PWA.localDay()` for today or pass a JavaScript Date to get the device's local calendar date in the format expected by an HTML date input. For example, `PWA.localDay(new Date(2028, 1, 29))` returns `2028-02-29`. Invalid dates throw a RangeError. Run `node --test local-day.test.cjs` to check time zone boundaries.
+
 ## Storage
 
 Choose `PWA.storage.local()`, `PWA.storage.indexedDB('app-db')` or `PWA.storage.memory()`. Memory lasts for one page load. Supply your own object with async get(key), set(key, string) and remove(key). Return null for a missing key. Optional subscribe(key, callback) can notify other windows of external writes. Only the local adapter currently supplies this. The app handles JSON, migrations, write ordering and errors. Switching stores does not move existing records.

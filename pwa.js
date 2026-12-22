@@ -1,6 +1,15 @@
 'use strict';
 window.PWA = (() => {
   const storageKey = name => name + ':' + location.pathname.replace(/index\.html$/, '');
+  // Date inputs use the device's calendar day, even across UTC midnight.
+  function localDay(date = new Date()) {
+    if (!Number.isFinite(date.getTime()) || date.getFullYear() < 1) throw new RangeError('Invalid calendar date');
+    const year = String(date.getFullYear()).padStart(4, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return [year, month, day].join('-');
+  }
+
   let timer;
   function toast(message) {
     const status = document.querySelector('#toast');
@@ -58,5 +67,5 @@ window.PWA = (() => {
       }
     });
   }
-  return {storageKey, toast, navigation, install};
+  return {storageKey, localDay, toast, navigation, install};
 })();
