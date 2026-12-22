@@ -1,0 +1,23 @@
+# PWA framework
+
+Serve a static app with this repository checked out at framework/. The app owns its HTML, manifest, icons, styles, storage choice, data model and sw.js. Load framework/pwa.css, then app styles. Load deferred framework/pwa.js and framework/storage.js before your app scripts.
+
+## Create an app
+
+From the standalone framework checkout, use Node 20 and Git to run `node kit.mjs create ../my-notes`. This creates a new local Git repository with a submodule pinned to this checkout's committed HEAD. The starter uses a local path as its Git source. Replace that URL before sharing. Customize the Notes example and placeholder icons. Run `node kit.cjs` to test creation in a temporary folder.
+
+## Storage
+
+Choose `PWA.storage.local()`, `PWA.storage.indexedDB('app-db')` or `PWA.storage.memory()`. Memory lasts for one page load. Supply your own object with async get(key), set(key, string) and remove(key). Return null for a missing key. Optional subscribe(key, callback) can notify other windows of external writes. Only the local adapter currently supplies this. The app handles JSON, migrations, write ordering and errors. Switching stores does not move existing records.
+
+## Worker
+
+Call `PWA.install('./sw.js')` once to enable registration and the update banner. Omit it to manage registration yourself. Removing registration code alone does not unregister an installed worker. The starter imports pwa-release.js and framework/pwa-worker.js and calls PWAWorker.initialize. The options include id, version, assets, strategy (cache-first or network-first), offlineFallback, excludedPaths (origin-relative pathname prefixes) and handleFetch(request, fallback, event). Return a Response or promise from handleFetch, or call fallback(). Only same-origin GET requests outside excluded paths reach the handler. The cache is a snapshot of the listed files at installation. Network responses are not persisted.
+
+You can replace sw.js entirely. For the built-in Reload now button, listen for the activate message and call skipWaiting(). To use another filename pass it to PWA.install and set worker in pwa.json.
+
+## Release
+
+Run `node framework/kit.mjs sync` in an app after changing its assets, worker or submodule. It hashes the files in pwa.json plus the worker and only writes pwa-release.js. Include imported worker helpers in assets. Run `node framework/kit.mjs check` in CI. A standalone worker that ignores the release manifest controls its own versioning.
+
+Use PWA.navigation with a nav element, PWA.toast with #toast, and an aside for updates. The starter demonstrates the expected markup.
