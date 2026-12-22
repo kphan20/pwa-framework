@@ -22,6 +22,6 @@ You can replace sw.js entirely. For the built-in Reload now button, listen for t
 
 ## Release
 
-Run `node framework/kit.mjs sync` in an app after changing its assets, worker or submodule. It hashes the files in pwa.json plus the worker and only writes pwa-release.js. Include imported worker helpers in assets. Run `node framework/kit.mjs check` in CI. A standalone worker that ignores the release manifest controls its own versioning.
+Run `node framework/kit.mjs sync` in an app after changing its assets, worker or submodule. It hashes the files in pwa.json plus the worker and only writes pwa-release.js. Include imported worker helpers in assets. The starter ignores pwa-release.js in Git. On a clean checkout, run `node framework/kit.mjs sync` before serving the app. In CI, run sync then check before testing and include the generated pwa-release.js in the deployed site. A standalone worker that ignores the release manifest controls its own versioning.
 
 Use PWA.navigation with a nav element, PWA.toast with #toast, and an aside for updates. The starter demonstrates the expected markup.
