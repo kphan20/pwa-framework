@@ -4,7 +4,29 @@ Serve a static app with this repository checked out at framework/. The app owns 
 
 ## Create an app
 
-From the standalone framework checkout, use Node 20 and Git to run `node kit.mjs create ../my-notes`. This creates a new local Git repository with a submodule pinned to this checkout's committed HEAD. When the framework origin is GitHub, the generator writes an absolute HTTPS submodule URL for other machines and Actions. Otherwise set the URL yourself before publishing. Customize the Notes example and placeholder icons. Run `node kit.cjs` to test creation in a temporary folder.
+Use Git and Node.js 20 or newer with npm. Chrome is required for browser tests. Run these commands from the standalone framework checkout.
+
+```sh
+npm ci
+npm test
+npm run create -- ../my-notes
+cd ../my-notes
+npm ci
+npm test
+npm run dev
+```
+
+Creation works offline with `node kit.mjs create ../my-notes` too. The generator creates a local Git repository pinned to the framework's committed HEAD. When the framework origin is GitHub, the generator writes an absolute HTTPS submodule URL for other machines and Actions. Otherwise set the URL yourself before publishing. Customize the Notes example and placeholder icons.
+
+In the standalone checkout, `npm test` tests the framework, generates a temporary app, runs that app's suite and checks the starter packaging. Commit framework changes before testing the generated checkout so its submodule contains those changes. The original `node kit.cjs` command still checks generation without installing browser dependencies.
+
+## Commands in apps
+
+Generated apps and Repbook use the same commands. The [starter guide](starter/README.md) covers setup, development, testing and publishing. Use `npm run build` for the release manifest, `npm run dev` for a loopback server, `npm run test:framework` or `npm run test:app` for focused tests, and `npm test` for both. Use `npm run deploy -- --dry-run` before publishing. The setup and deploy commands require an app checkout with a GitHub origin.
+
+The submodule owns the server, Chrome checks, test runner and push logic. The app owns the npm entry points, dependency lockfile, workflows and its extra browser scenarios. A new framework pin updates the shared implementations. New command names, dependency changes and workflow edits require updating those app files separately.
+
+For an existing app, merge the scripts and development dependencies from [starter/package.json](starter/package.json), update the lockfile with `npm install`, and ignore `node_modules/`. Adapt the [browser entry point](starter/tests/smoke.cjs) to keep your scenarios, then update the app's test action to use `npm ci` and `npm test`. Keep existing custom scripts as needed. The generator does not rewrite existing projects.
 
 ## GitHub automation
 

@@ -15,16 +15,26 @@ try {
   run(0,'check',app);
   assert(fs.existsSync(join(app,'framework','.git')));
   for(const file of ['.github/workflows/pages.yml','.github/workflows/framework-update.yml',
-    '.github/actions/test-app/action.yml','.github/scripts/setup-github.mjs','tests/smoke.cjs']){
+    '.github/actions/test-app/action.yml','.github/scripts/setup-github.mjs','tests/smoke.cjs',
+    'package.json','package-lock.json']){
     assert(fs.existsSync(join(app,file)),file);
   }
   const git=(...args)=>spawnSync('git',args,{cwd:app,encoding:'utf8'});
   assert.equal(git('check-ignore','pwa-release.js').status,0);
+  assert.equal(git('check-ignore','node_modules/playwright/index.js').status,0);
+  assert(!fs.existsSync(join(app,'node_modules')));
   const remote=git('-C',__dirname,'remote','get-url','origin').stdout.trim();
   if(remote.includes('github.com')){
     const url=git('config','--file','.gitmodules','--get','submodule.framework.url').stdout.trim();
     assert.match(url,/^https:\/\/github\.com\/[^/]+\/[^/]+\.git$/);
     assert.equal(git('-C','framework','remote','get-url','origin').stdout.trim(),url);
+  }
+  // npm test in the standalone checkout provides Playwright in the parent tree.
+  // Keep the original node kit.cjs check usable without npm dependencies.
+  if(process.env.npm_lifecycle_event==='test' && process.env.npm_execpath){
+    const result=spawnSync(process.execPath,[process.env.npm_execpath,'test'],{cwd:app,encoding:'utf8'});
+    assert.equal(result.status,0,result.stderr+result.stdout);
+    console.log('Generated app npm test passed');
   }
   const custom = '// Standalone worker\n';
   fs.writeFileSync(join(app,'sw.js'),custom);
