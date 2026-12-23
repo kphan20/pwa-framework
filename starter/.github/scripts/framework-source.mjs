@@ -11,4 +11,4 @@ export function frameworkSource(){
   return githubRepo(execFileSync('git',['config','--file','.gitmodules','--get','submodule.framework.url'],{encoding:'utf8'}));
 }
 
-if(import.meta.url===pathToFileURL(process.argv[1]).href) console.log(frameworkSource());
+if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) console.log(frameworkSource());

@@ -61,4 +61,4 @@ export async function runBrowser({live=process.argv.includes('--live'),scope='/t
   }
 }
 
-if(import.meta.url===pathToFileURL(process.argv[1]).href)await runBrowser();
+if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href)await runBrowser();

@@ -8,6 +8,13 @@ import {spawnSync} from 'node:child_process';
 import {pagesURL} from './scripts/browser.mjs';
 import {serve} from './scripts/server.mjs';
 
+test('importing shared tools without a CLI entry point has no side effects',()=>{
+  const url=new URL('./scripts/browser.mjs',import.meta.url);
+  const result=spawnSync(process.execPath,['--input-type=module','-e','import '+JSON.stringify(url.href)],{encoding:'utf8'});
+  assert.equal(result.status,0,result.stderr);
+  assert.equal(result.stdout,'');
+});
+
 test('Pages URLs support project, owner and custom sites',()=>{
   assert.equal(pagesURL('', 'git@github.com:Owner/My-App.git'),'https://owner.github.io/My-App/');
   assert.equal(pagesURL('', 'https://github.com/Owner/Owner.github.io.git'),'https://owner.github.io/');

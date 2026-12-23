@@ -5,12 +5,18 @@ const assert = require('node:assert/strict');
 const base = resolve(process.cwd());
 const tmp = fs.mkdtempSync(join(base,'kit-test-'));
 const app = join(tmp,'test-app');
+const npm=process.env.npm_lifecycle_event==='test' && process.env.npm_execpath;
+function runNpm(cwd,...args){
+  const result=spawnSync(process.execPath,[npm,...args],{cwd,encoding:'utf8'});
+  assert.equal(result.status,0,result.stderr+result.stdout);
+}
 function run(status,...args) {
   const result = spawnSync(process.execPath,[join(__dirname,'kit.mjs'),...args],{encoding:'utf8'});
   assert.equal(result.status,status,result.stderr+result.stdout);
 }
 try {
-  run(0,'create',app);
+  if(npm)runNpm(__dirname,'run','create','--',app);
+  else run(0,'create',app);
   run(1,'create',app);
   run(0,'check',app);
   assert(fs.existsSync(join(app,'framework','.git')));
@@ -31,9 +37,8 @@ try {
   }
   // npm test in the standalone checkout provides Playwright in the parent tree.
   // Keep the original node kit.cjs check usable without npm dependencies.
-  if(process.env.npm_lifecycle_event==='test' && process.env.npm_execpath){
-    const result=spawnSync(process.execPath,[process.env.npm_execpath,'test'],{cwd:app,encoding:'utf8'});
-    assert.equal(result.status,0,result.stderr+result.stdout);
+  if(npm){
+    runNpm(app,'test');
     console.log('Generated app npm test passed');
   }
   const custom = '// Standalone worker\n';
