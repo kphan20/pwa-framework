@@ -20,6 +20,43 @@ Use `PWA.localDay()` for today or pass a JavaScript Date to get the device's loc
 
 Choose `PWA.storage.local()`, `PWA.storage.indexedDB('app-db')` or `PWA.storage.memory()`. Memory lasts for one page load. Supply your own object with async get(key), set(key, string) and remove(key). Return null for a missing key. Optional subscribe(key, callback) can notify other windows of external writes. Only the local adapter currently supplies this. The app handles JSON, migrations, write ordering and errors. Switching stores does not move existing records.
 
+### Structured IndexedDB
+
+Pass a second argument to store native records. The one-argument form continues to use the version 1 `entries` store and the same string API. Use a distinct database name unless you plan an explicit upgrade of an existing database.
+
+```js
+const db = PWA.storage.indexedDB(PWA.storageKey('notes'), {
+  version: 1,
+  stores: {
+    notes: {keyPath: 'id', indexes: {tags: {multiEntry: true}}},
+    settings: {}
+  }
+});
+await db.put('notes', {id: 1, tags: ['home'], text: 'Water plants'});
+await db.put('settings', 'dark', 'theme'); // explicit key for a store without a key path
+const note = await db.get('notes', 1);
+const notes = await db.getAll('notes');
+const home = await db.transaction('notes', 'readonly', table =>
+  table('notes').index('tags').getAll('home'));
+// To remove the record later, call await db.delete('notes', 1).
+```
+
+The version defaults to 1. Increase it to add stores or indexes. The framework creates missing stores and indexes and leaves existing definitions and records intact. Index names default to the indexed property name unless you supply `keyPath`. To migrate records or change existing definitions, supply a synchronous `upgrade(db, tx, oldVersion, newVersion)` callback alongside `stores`. It runs after the additions in the same upgrade transaction.
+
+Use `transaction(scope, mode, run)` for atomic operations across one store or an array of stores. The promise resolves on commit. Return a single native request to receive its result, with null for a missing key. Schedule dependent operations in `guard` callbacks so an exception aborts all writes and rejects the promise. Keep callbacks synchronous and finish external work before opening the transaction.
+
+```js
+await db.transaction(['notes', 'settings'], 'readwrite', (table, guard) => {
+  table('notes').get(1).onsuccess = guard(note => {
+    if (!note) throw Error('Missing note');
+    table('notes').put({...note, pinned: true});
+    table('settings').put(note.id, 'pinnedNote');
+  });
+});
+```
+
+Run `node --test storage.test.cjs` with Playwright and Chrome installed to verify both adapter modes.
+
 ## Worker
 
 Call `PWA.install('./sw.js')` once to enable registration and the update banner. Omit it to manage registration yourself. Removing registration code alone does not unregister an installed worker. The starter imports pwa-release.js and framework/pwa-worker.js and calls PWAWorker.initialize. The options include id, version, assets, strategy (cache-first or network-first), offlineFallback, excludedPaths (origin-relative pathname prefixes) and handleFetch(request, fallback, event). Return a Response or promise from handleFetch, or call fallback(). Only same-origin GET requests outside excluded paths reach the handler. The cache is a snapshot of the listed files at installation. Network responses are not persisted.
