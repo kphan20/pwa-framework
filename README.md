@@ -20,9 +20,9 @@ Use `PWA.localDay()` for today or pass a JavaScript Date to get the device's loc
 
 Choose `PWA.storage.local()`, `PWA.storage.indexedDB('app-db')` or `PWA.storage.memory()`. Memory lasts for one page load. Supply your own object with async get(key), set(key, string) and remove(key). Return null for a missing key. Optional subscribe(key, callback) can notify other windows of external writes. Only the local adapter currently supplies this. The app handles JSON, migrations, write ordering and errors. Switching stores does not move existing records.
 
-### Structured IndexedDB
+### Portable records and transactions
 
-Pass a second argument to store native records. The one-argument form continues to use the version 1 `entries` store and the same string API. Use a distinct database name unless you plan an explicit upgrade of an existing database.
+Pass a database name and schema to `PWA.storage.indexedDB`, `PWA.storage.local` or `PWA.storage.memory`. All three support the same record operations. The original `local()`, `memory()` and `indexedDB(name)` string adapters still work. The latter keeps its version 1 `entries` store. Use a separate name for a structured database unless you plan an explicit upgrade.
 
 ```js
 const db = PWA.storage.indexedDB(PWA.storageKey('notes'), {
@@ -36,26 +36,30 @@ await db.put('notes', {id: 1, tags: ['home'], text: 'Water plants'});
 await db.put('settings', 'dark', 'theme'); // explicit key for a store without a key path
 const note = await db.get('notes', 1);
 const notes = await db.getAll('notes');
-const home = await db.transaction('notes', 'readonly', table =>
-  table('notes').index('tags').getAll('home'));
-// To remove the record later, call await db.delete('notes', 1).
+const home = await db.getAllByIndex('notes', 'tags', 'home');
 ```
 
-The version defaults to 1. Increase it to add stores or indexes. The framework creates missing stores and indexes and leaves existing definitions and records intact. Index names default to the indexed property name unless you supply `keyPath`. To migrate records or change existing definitions, supply a synchronous `upgrade(db, tx, oldVersion, newVersion)` callback alongside `stores`. It runs after the additions in the same upgrade transaction.
+Use `db.delete(store, key)` to remove a record and `db.clear(store)` to empty a store. Missing records return null. Supply a string or finite number for an explicit key, or use a top-level property as the store's key path. Index names default to the indexed property name. Specify `keyPath` for a different property. Use `unique` for uniqueness or `multiEntry` for matching individual array elements. Increase the schema version from its default of 1 when adding stores or indexes.
 
-Use `transaction(scope, mode, run)` for atomic operations across one store or an array of stores. The promise resolves on commit. Return a single native request to receive its result, with null for a missing key. Schedule dependent operations in `guard` callbacks so an exception aborts all writes and rejects the promise. Keep callbacks synchronous and finish external work before opening the transaction.
+Use `transaction(scope, mode, run)` for atomic operations across one store or an array of stores. Keep callbacks synchronous. Queue dependent operations in the final callback of `tx.get`, `tx.getAll` or `tx.getAllByIndex`. A thrown error aborts all writes. The transaction promise resolves on commit and returns the result of a single returned request, if supplied.
 
 ```js
-await db.transaction(['notes', 'settings'], 'readwrite', (table, guard) => {
-  table('notes').get(1).onsuccess = guard(note => {
+await db.transaction(['notes', 'settings'], 'readwrite', tx => {
+  tx.get('notes', 1, note => {
     if (!note) throw Error('Missing note');
-    table('notes').put({...note, pinned: true});
-    table('settings').put(note.id, 'pinnedNote');
+    tx.put('notes', {...note, pinned: true});
+    tx.put('settings', note.id, 'pinnedNote');
   });
 });
 ```
 
-Run `node --test storage.test.cjs` with Playwright and Chrome installed to verify both adapter modes.
+Check `db.capabilities` for `persistent`, `nativeIndexes`, `nativeTransactions` and `crossTabWrites`.
+
+- IndexedDB stores native records. The original native transaction form `(table, guard) => table('notes').get(1)` and synchronous `upgrade(db, tx, oldVersion, newVersion)` hook remain available on this adapter. The hook runs after missing stores and indexes are created.
+- Local storage commits a single JSON document at `pwa:records:<name>`. Keep records JSON-compatible. It scans records for indexes and coordinates writes through Web Locks where available. Without Web Locks, use one tab for writes.
+- Memory starts fresh for each adapter instance. Reuse the same instance to share records. Transactions work on private copies and publish them on success.
+
+Run `node --test storage.test.cjs` with Playwright and Chrome installed to verify the portable API and legacy behavior.
 
 ## Worker
 
