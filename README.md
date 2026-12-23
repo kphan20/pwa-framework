@@ -4,7 +4,13 @@ Serve a static app with this repository checked out at framework/. The app owns 
 
 ## Create an app
 
-From the standalone framework checkout, use Node 20 and Git to run `node kit.mjs create ../my-notes`. This creates a new local Git repository with a submodule pinned to this checkout's committed HEAD. The starter uses a local path as its Git source. Replace that URL before sharing. Customize the Notes example and placeholder icons. Run `node kit.cjs` to test creation in a temporary folder.
+From the standalone framework checkout, use Node 20 and Git to run `node kit.mjs create ../my-notes`. This creates a new local Git repository with a submodule pinned to this checkout's committed HEAD. When the framework origin is GitHub, the generator writes an absolute HTTPS submodule URL for other machines and Actions. Otherwise set the URL yourself before publishing. Customize the Notes example and placeholder icons. Run `node kit.cjs` to test creation in a temporary folder.
+
+## GitHub automation
+
+Each generated app includes scheduled and manual framework update checks, draft PRs, automatic release generation, browser tests and an optional Pages deployment on main. After pushing the app, follow the [generated setup guide](starter/README.md). The generator never creates or publishes remote repositories by itself.
+
+The workflows are copied into the new repository when it is created. Framework updates change the submodule pin only. Existing apps keep their own workflows and tests unless you explicitly port starter changes to them.
 
 ## Local dates
 

@@ -1,12 +1,21 @@
+import {githubRepo} from './starter/.github/scripts/framework-source.mjs';
 import {createHash} from 'node:crypto';
 import {existsSync, readFileSync, writeFileSync, mkdirSync, cpSync} from 'node:fs';
 import {join, resolve, basename} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {execFileSync} from 'node:child_process';
+import {execFileSync, spawnSync} from 'node:child_process';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const read = path => readFileSync(path, 'utf8').replaceAll('\r\n', '\n');
 const digest = content => createHash('sha256').update(content).digest('hex');
+
+// Keep local creation offline, but never publish a path to the developer's checkout.
+function frameworkURL() {
+  const {status,stdout} = spawnSync('git',['remote','get-url','origin'],{cwd:root,encoding:'utf8'});
+  if (status !== 0) return null;
+  try { return 'https://github.com/' + githubRepo(stdout) + '.git'; }
+  catch { return null; }
+}
 
 function create(dir) {
   const id = basename(dir).toLowerCase();
@@ -18,7 +27,15 @@ function create(dir) {
   git('init','-b','main');
   // Use only the local, explicitly selected kit checkout for file transport.
   git('-c','protocol.file.allow=always','submodule','add',resolve(root),'framework');
+  const remote = frameworkURL();
+  if (remote) {
+    git('submodule','set-url','framework',remote);
+    git('add','--','.gitmodules');
+  } else {
+    console.warn('Local framework source. Before publishing, set the framework submodule URL to its GitHub HTTPS URL. See README.md.');
+  }
   release(dir,false);
+  console.log('Created ' + id + '. See README.md for GitHub Actions and Pages setup.');
 }
 
 function release(dir, check) {
